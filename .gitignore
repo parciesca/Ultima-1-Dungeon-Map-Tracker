@@ -1,0 +1,15 @@
+# Ignore everything at the repo root by default...
+/*
+
+# ...except the tool itself and its docs.
+!/.gitignore
+!/README.md
+!/LICENSE
+!/Start U1 Mapper.bat
+!/u1_mapper_server.py
+!/u1-dungeon-mapper.html
+!/online/
+
+# Personal per-playthrough saves (e.g. a "Par" folder) hold real game
+# progress and are never tracked, no matter what the save folder is named.
+*.u1map.json

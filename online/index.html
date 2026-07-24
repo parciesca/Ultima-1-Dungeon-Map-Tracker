@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>U1 Dungeon Ledger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#e4e9ed;
+  --paper-lit:#f3f6f8;
+  --grid:#b9c6d0;
+  --ink:#16232f;
+  --ink-soft:#4a5c6b;
+  --oxide:#a8442a;
+  --teal:#2a6b60;
+  --amber:#b07d2b;
+  --violet:#6b4e8c;
+  --rule:#c2cdd6;
+  --sans:'IBM Plex Sans Condensed','Helvetica Neue','Arial Narrow',sans-serif;
+  --mono:'IBM Plex Mono','SFMono-Regular',Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:15px;
+  line-height:1.45;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1180px;margin:0 auto;padding:22px 18px 60px}
+
+/* ---------- masthead ---------- */
+.masthead{
+  display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px;
+  border-bottom:2px solid var(--ink);padding-bottom:12px;margin-bottom:6px;
+}
+.brand{font-family:var(--mono);font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-soft)}
+.brand b{color:var(--ink);font-weight:600}
+.namefield{flex:1 1 300px;min-width:220px}
+.namefield label{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:2px}
+#dungeonName{
+  width:100%;background:transparent;border:0;border-bottom:1px dashed var(--grid);
+  font-family:var(--sans);font-weight:700;font-size:28px;letter-spacing:-.01em;
+  color:var(--ink);padding:2px 0 4px;
+}
+#dungeonName:focus{outline:none;border-bottom-color:var(--oxide)}
+.saveflag{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-soft);white-space:nowrap;padding-bottom:8px}
+.saveflag.on{color:var(--teal)}
+
+/* ---------- toolbar ---------- */
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0 14px;border-bottom:1px solid var(--rule);margin-bottom:16px}
+button,select{font-family:var(--sans);font-size:13px;color:var(--ink)}
+.btn{
+  background:var(--paper-lit);border:1px solid var(--grid);border-radius:2px;
+  padding:6px 11px;cursor:pointer;font-weight:600;letter-spacing:.01em;
+}
+.btn:hover{border-color:var(--ink);background:#fff}
+.btn:focus-visible{outline:2px solid var(--oxide);outline-offset:2px}
+.btn.primary{background:var(--ink);color:var(--paper-lit);border-color:var(--ink)}
+.btn.primary:hover{background:#0d1a25}
+.btn.danger:hover{border-color:var(--oxide);color:var(--oxide)}
+select{background:var(--paper-lit);border:1px solid var(--grid);border-radius:2px;padding:6px 8px}
+.spacer{flex:1}
+
+/* ---------- layout ---------- */
+.cols{display:grid;grid-template-columns:190px minmax(0,1fr) 250px;gap:22px;align-items:start}
+@media(max-width:980px){.cols{grid-template-columns:1fr}}
+h2{font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-soft);margin:0 0 8px;font-weight:600}
+
+/* ---------- palette ---------- */
+.pal{display:flex;flex-direction:column;gap:3px}
+.swatch{
+  display:flex;align-items:center;gap:9px;padding:5px 7px;cursor:pointer;
+  background:transparent;border:1px solid transparent;border-radius:2px;text-align:left;width:100%;
+}
+.swatch:hover{background:var(--paper-lit);border-color:var(--grid)}
+.swatch[aria-pressed="true"]{background:var(--ink);color:var(--paper-lit);border-color:var(--ink)}
+.swatch[aria-pressed="true"] .key{color:var(--paper-lit);border-color:rgba(255,255,255,.35)}
+.chip{width:19px;height:19px;flex:none;border:1px solid var(--ink);border-radius:1px;position:relative}
+.swatch .nm{flex:1;font-size:13px;font-weight:600}
+.key{font-family:var(--mono);font-size:10px;color:var(--ink-soft);border:1px solid var(--grid);border-radius:2px;padding:0 4px}
+
+/* ---------- levels ---------- */
+.levels{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px}
+.lv{
+  font-family:var(--mono);font-size:12px;width:34px;height:30px;cursor:pointer;
+  background:var(--paper-lit);border:1px solid var(--grid);border-radius:2px;position:relative;font-weight:500;
+}
+.lv:hover{border-color:var(--ink)}
+.lv[aria-pressed="true"]{background:var(--ink);color:var(--paper-lit);border-color:var(--ink)}
+.lv.touched::after{content:"";position:absolute;top:3px;right:3px;width:4px;height:4px;border-radius:50%;background:var(--oxide)}
+.lv[aria-pressed="true"].touched::after{background:var(--amber)}
+
+/* ---------- the map ---------- */
+.sheet{background:var(--paper-lit);border:1px solid var(--grid);padding:14px;border-radius:2px}
+.gridwrap{display:grid;grid-template-columns:auto 1fr;gap:4px}
+.rule-x{display:grid;grid-template-columns:repeat(11,1fr);gap:1px;font-family:var(--mono);font-size:9px;color:var(--ink-soft);text-align:center;letter-spacing:.06em}
+.rule-y{display:grid;grid-template-rows:repeat(11,1fr);gap:1px;font-family:var(--mono);font-size:9px;color:var(--ink-soft);align-items:center;padding-right:5px;text-align:right}
+#grid{
+  display:grid;grid-template-columns:repeat(11,1fr);gap:1px;
+  background:var(--grid);border:2px solid var(--ink);touch-action:none;
+}
+.cell{
+  aspect-ratio:1/1;border:0;padding:0;cursor:pointer;position:relative;
+  background:var(--paper-lit);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:33.33% 33.33%;background-position:center;
+}
+.cell:focus-visible{outline:2px solid var(--oxide);outline-offset:-2px;z-index:3}
+.cell .mk{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:600;font-size:clamp(9px,2.1vw,15px)}
+/* tile looks */
+.t-open{}
+.t-wall{background:var(--ink);background-image:none}
+.t-unknown{background:#cdd6dd;background-image:radial-gradient(var(--ink-soft) .6px,transparent .7px);background-size:4px 4px}
+.t-door{background:var(--amber);background-image:none}
+.t-secret{background:repeating-linear-gradient(45deg,var(--violet),var(--violet) 3px,var(--paper-lit) 3px,var(--paper-lit) 6px)}
+.t-field{background:repeating-linear-gradient(90deg,var(--violet),var(--violet) 2px,transparent 2px,transparent 5px)}
+.t-chest{background:var(--paper-lit)}
+.t-coffin{background:var(--paper-lit)}
+.t-up{background:var(--teal)}
+.t-down{background:var(--oxide)}
+.t-door .mk,.t-up .mk,.t-down .mk{color:#fff}
+.t-chest .mk{color:var(--amber)}
+.t-coffin .mk{color:var(--ink-soft)}
+.t-secret .mk,.t-field .mk{color:var(--ink)}
+
+.mapfoot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:10px;padding-top:9px;border-top:1px solid var(--rule);font-family:var(--mono);font-size:10px;color:var(--ink-soft);letter-spacing:.05em}
+
+/* ---------- side ---------- */
+.card{background:var(--paper-lit);border:1px solid var(--grid);border-radius:2px;padding:11px;margin-bottom:14px}
+textarea{
+  width:100%;min-height:130px;resize:vertical;background:transparent;border:0;
+  font-family:var(--mono);font-size:12px;line-height:1.6;color:var(--ink);
+}
+textarea:focus{outline:none}
+.ref{font-size:12.5px}
+.ref .row{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px dotted var(--rule)}
+.ref .row:last-child{border-bottom:0}
+.ref .row.hit{background:#fff;margin:0 -5px;padding:3px 5px;border-radius:2px;font-weight:600}
+.ref .d{font-family:var(--mono);font-size:10.5px;color:var(--ink-soft)}
+.hint{font-size:12px;color:var(--ink-soft);line-height:1.5}
+.hint code{font-family:var(--mono);font-size:11px;background:var(--paper);padding:1px 4px;border-radius:2px}
+@media print{
+  .toolbar,.pal,.levels,.side,.masthead .saveflag,.hint{display:none!important}
+  .cols{grid-template-columns:1fr}
+  body{background:#fff}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="masthead">
+    <div class="brand"><b>ULTIMA I</b><br>Dungeon Ledger</div>
+    <div class="namefield">
+      <label for="dungeonName">Dungeon</label>
+      <input id="dungeonName" placeholder="Name this dungeon" autocomplete="off">
+    </div>
+    <div class="saveflag" id="saveflag">—</div>
+  </div>
+
+  <div class="toolbar">
+    <select id="dungeonPick" aria-label="Switch dungeon"></select>
+    <button class="btn" id="newDungeon">New dungeon</button>
+    <button class="btn danger" id="delDungeon">Delete</button>
+    <span class="spacer"></span>
+    <button class="btn" id="resetLevel">Reset level to base map</button>
+    <button class="btn" id="importBtn">Import file</button>
+    <button class="btn primary" id="exportBtn">Save to file</button>
+    <input type="file" id="fileInput" accept=".json,application/json" hidden>
+  </div>
+
+  <div class="cols">
+
+    <div>
+      <h2>Marks</h2>
+      <div class="pal" id="palette"></div>
+      <div style="margin-top:14px" class="hint">
+        Click or drag to mark. <code>Right-click</code> restores a square to the base map. Arrow keys move, number keys mark.
+      </div>
+    </div>
+
+    <div>
+      <h2>Level</h2>
+      <div class="levels" id="levels"></div>
+      <div class="sheet">
+        <div class="gridwrap">
+          <div class="rule-y" id="ruleY"></div>
+          <div>
+            <div id="grid"></div>
+            <div class="rule-x" id="ruleX" style="margin-top:3px"></div>
+          </div>
+        </div>
+        <div class="mapfoot">
+          <span id="cursorRead">—</span>
+          <span id="progressRead">—</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="side">
+      <h2>Level notes</h2>
+      <div class="card">
+        <textarea id="notes" placeholder="Secret doors, dead ends, where the chests were, what killed you…"></textarea>
+      </div>
+      <h2>Quest targets by depth</h2>
+      <div class="card ref" id="questRef"></div>
+      <h2>Creatures on this pair</h2>
+      <div class="card ref" id="creatureRef"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* ============ base maps: extracted from the published level templates ============ */
+const BASE = [["###########","#<#.#.#.#.#","#.#.#.#.#.#","#.#.#.#.#.#","#.#.#.#.#.#","#.#.#.#.#.#","#.#.#.#.#.#","#.#>#.#.#.#","#.#.#.#.#.#","#.#.#.#.#.#","###########"],["###########","#.#.#.#.#.#","#.#.#.#.#.#","#.#.#.#>#.#","#.#.#.#.#.#","#.#.#.#.#.#","#.#.#.#.#.#","#.#<#.#.#.#","#.#.#.#.#.#","#.#.#.#.#.#","###########"],["###########","#.#.#.#.#.#","#.#.#.#.#.#","#.#.#.#<#.#","#.#.#.#.#.#","#.#.#.#.#.#","#.#.#.#.#.#","#.#>#.#.#.#","#.#.#.#.#.#","#.#.#.#.#.#","###########"],["###########","#.#.#.#.#.#","#.#.#.#.#.#","#.#.#.#>#.#","#.#.#.#.#.#","#.#.#.#.#.#","#.#.#.#.#.#","#.#<#.#.#.#","#.#.#.#.#.#","#.#.#.#.#.#","###########"],["###########","#.#.#.#.#.#","#.#.#.#.#.#","#.#.#.#<#.#","#.#.#.#.#.#","#.#.#.#.#.#","#.#.#.#.#.#","#.#>#.#.#.#","#.#.#.#.#.#","#.#.#.#.#.#","###########"],["###########","#.#.#.#.#.#","#.#.#.#.#.#","#.#.#.#>#.#","#.#.#.#.#.#","#.#.#.#.#.#","#.#.#.#.#.#","#.#<#.#.#.#","#.#.#.#.#.#","#.#.#.#.#.#","###########"],["###########","#.#.#.#.#.#","#.#.#.#.#.#","#.#.#.#<#.#","#.#.#.#.#.#","#.#.#.#.#.#","#.#.#.#.#.#","#.#>#.#.#.#","#.#.#.#.#.#","#.#.#.#.#.#","###########"],["###########","#.#.#.#.#.#","#.#.#.#.#.#","#.#.#.#>#.#","#.#.#.#.#.#","#.#.#.#.#.#","#.#.#.#.#.#","#.#<#.#.#.#","#.#.#.#.#.#","#.#.#.#.#.#","###########"],["###########","#.#.#.#.#.#","#.#.#.#.#.#","#.#.#.#<#.#","#.#.#.#.#.#","#.#.#.#.#.#","#.#.#.#.#.#","#.#>#.#.#.#","#.#.#.#.#.#","#.#.#.#.#.#","###########"],["###########","#.#.#.#.#.#","#.#.#.#.#.#","#.#.#.#.#.#","#.#.#.#.#.#","#.#.#.#.#.#","#.#.#.#.#.#","#.#<#.#.#.#","#.#.#.#.#.#","#.#.#.#.#.#","###########"]];
+
+/* ============ tiles ============ */
+const TILES = [
+  {id:'open',    name:'Corridor',    cls:'t-open',    mark:'',  key:'1'},
+  {id:'wall',    name:'Wall',        cls:'t-wall',    mark:'',  key:'2'},
+  {id:'door',    name:'Door',        cls:'t-door',    mark:'D', key:'3'},
+  {id:'secret',  name:'Secret door', cls:'t-secret',  mark:'S', key:'4'},
+  {id:'field',   name:'Force field', cls:'t-field',   mark:'F', key:'5'},
+  {id:'chest',   name:'Chest',       cls:'t-chest',   mark:'$', key:'6'},
+  {id:'coffin',  name:'Coffin',      cls:'t-coffin',  mark:'†', key:'7'},
+  {id:'up',      name:'Ladder up',   cls:'t-up',      mark:'▲', key:'8'},
+  {id:'down',    name:'Ladder down', cls:'t-down',    mark:'▼', key:'9'},
+  {id:'unknown', name:'Unmapped',    cls:'t-unknown', mark:'',  key:'0'}
+];
+const TILE = Object.fromEntries(TILES.map(t=>[t.id,t]));
+const CHAR2ID = {'#':'wall','.':'open','<':'up','>':'down'};
+
+const QUESTS = [
+  {lv:[3],    who:'Gelatinous cube', by:'King of the Feudal Lords'},
+  {lv:[5,6],  who:'Carrion creeper', by:'King (Green Gem)'},
+  {lv:[7,8],  who:'Lich',            by:'Black Dragon (Blue Gem)'},
+  {lv:[9,10], who:'Balron',          by:'Castle of Shamino (White Gem)'}
+];
+const CREATURES = {
+  '1-2':['Ranger 1–2','Skeleton 2–3','Thief 5–6 (steals spare weapons)','Giant Rat 10–11','Bat 17–18'],
+  '3-4':['Deeper set — record what you meet'],
+  '5-6':['Ettin','Lizardman','Minotaur','Mimic','Carrion creeper'],
+  '7-8':['Lich among them'],
+  '9-10':['Balron among them']
+};
+
+/* ============ storage ============ */
+const KEY='u1:ledger';
+const store={
+  async get(){
+    try{ if(window.storage){const r=await window.storage.get(KEY); return r? JSON.parse(r.value):null;} }catch(e){}
+    try{ const v=localStorage.getItem(KEY); return v?JSON.parse(v):null; }catch(e){}
+    return null;
+  },
+  async set(obj){
+    const s=JSON.stringify(obj);
+    try{ if(window.storage){ await window.storage.set(KEY,s); return true; } }catch(e){}
+    try{ localStorage.setItem(KEY,s); return true; }catch(e){}
+    return false;
+  }
+};
+
+/* ============ model ============ */
+function blankLevel(i){
+  return {tiles:BASE[i].map(row=>row.split('').map(c=>CHAR2ID[c]||'open')), notes:''};
+}
+function newDungeon(name){
+  return {id:'d'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+          name:name||'Unnamed dungeon',
+          levels:Array.from({length:10},(_,i)=>blankLevel(i))};
+}
+let db={dungeons:[],activeId:null};
+let level=0, brush='wall', cursor={r:0,c:0}, painting=false, dirty=false;
+
+function active(){ return db.dungeons.find(d=>d.id===db.activeId) || db.dungeons[0]; }
+function baseTileAt(l,r,c){ return CHAR2ID[BASE[l][r][c]]||'open'; }
+function levelTouched(d,l){
+  const t=d.levels[l];
+  if(t.notes.trim()) return true;
+  for(let r=0;r<11;r++)for(let c=0;c<11;c++) if(t.tiles[r][c]!==baseTileAt(l,r,c)) return true;
+  return false;
+}
+
+/* ============ render ============ */
+const $=id=>document.getElementById(id);
+
+function renderPalette(){
+  $('palette').innerHTML=TILES.map(t=>`
+    <button class="swatch" data-tile="${t.id}" aria-pressed="${t.id===brush}">
+      <span class="chip ${t.cls}"></span>
+      <span class="nm">${t.name}</span>
+      <span class="key">${t.key}</span>
+    </button>`).join('');
+}
+function renderLevels(){
+  const d=active();
+  $('levels').innerHTML=BASE.map((_,i)=>`
+    <button class="lv ${levelTouched(d,i)?'touched':''}" data-lv="${i}" aria-pressed="${i===level}"
+      title="Level ${i+1}">${i+1}</button>`).join('');
+}
+function renderRules(){
+  $('ruleX').innerHTML=Array.from({length:11},(_,i)=>`<span>${'ABCDEFGHIJK'[i]}</span>`).join('');
+  $('ruleY').innerHTML=Array.from({length:11},(_,i)=>`<span>${i+1}</span>`).join('');
+}
+function renderGrid(){
+  const d=active(), t=d.levels[level].tiles;
+  $('grid').innerHTML=t.map((row,r)=>row.map((id,c)=>{
+    const tl=TILE[id]||TILE.open;
+    const sel=(r===cursor.r&&c===cursor.c);
+    return `<button class="cell ${tl.cls}" data-r="${r}" data-c="${c}"
+      tabindex="${sel?0:-1}"
+      aria-label="${'ABCDEFGHIJK'[c]}${r+1} ${tl.name}">
+      ${tl.mark?`<span class="mk">${tl.mark}</span>`:''}</button>`;
+  }).join('')).join('');
+  updateReadouts();
+}
+function updateReadouts(){
+  const d=active(), t=d.levels[level].tiles;
+  let changed=0;
+  for(let r=0;r<11;r++)for(let c=0;c<11;c++) if(t[r][c]!==baseTileAt(level,r,c)) changed++;
+  $('cursorRead').textContent=`${'ABCDEFGHIJK'[cursor.c]}${cursor.r+1} · ${TILE[t[cursor.r][cursor.c]].name}`;
+  $('progressRead').textContent=`Level ${level+1} · ${changed} square${changed===1?'':'s'} differ from base`;
+}
+function renderSide(){
+  const d=active();
+  $('notes').value=d.levels[level].notes;
+  const L=level+1;
+  $('questRef').innerHTML=QUESTS.map(q=>{
+    const hit=q.lv.includes(L);
+    return `<div class="row ${hit?'hit':''}"><span>${q.who}</span><span class="d">Lv ${q.lv.join('–')}</span></div>`;
+  }).join('');
+  const pair=L<=2?'1-2':L<=4?'3-4':L<=6?'5-6':L<=8?'7-8':'9-10';
+  $('creatureRef').innerHTML=`<div class="d" style="margin-bottom:5px">Levels ${pair.replace('-','–')}</div>`+
+    CREATURES[pair].map(c=>`<div class="row"><span>${c}</span></div>`).join('');
+}
+function renderChrome(){
+  const d=active();
+  $('dungeonName').value=d.name;
+  $('dungeonPick').innerHTML=db.dungeons.map(x=>
+    `<option value="${x.id}" ${x.id===d.id?'selected':''}>${x.name||'Unnamed'}</option>`).join('');
+}
+function renderAll(){ renderChrome(); renderLevels(); renderGrid(); renderSide(); }
+
+/* ============ edit ============ */
+function paint(r,c,id){
+  const d=active();
+  if(d.levels[level].tiles[r][c]===id) return;
+  d.levels[level].tiles[r][c]=id;
+  const el=document.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
+  const tl=TILE[id];
+  el.className='cell '+tl.cls;
+  el.innerHTML=tl.mark?`<span class="mk">${tl.mark}</span>`:'';
+  el.setAttribute('aria-label',`${'ABCDEFGHIJK'[c]}${r+1} ${tl.name}`);
+  touch();
+  updateReadouts(); renderLevels();
+}
+function moveCursor(r,c){
+  cursor={r:Math.max(0,Math.min(10,r)),c:Math.max(0,Math.min(10,c))};
+  const el=document.querySelector(`.cell[data-r="${cursor.r}"][data-c="${cursor.c}"]`);
+  document.querySelectorAll('.cell').forEach(x=>x.tabIndex=-1);
+  if(el){el.tabIndex=0;el.focus();}
+  updateReadouts();
+}
+
+/* ============ persistence ============ */
+let saveTimer=null;
+function touch(){
+  dirty=true; flag('Saving…');
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(async()=>{
+    const ok=await store.set(db);
+    dirty=false; flag(ok?'Saved':'Not saved — use “Save to file”',ok);
+  },450);
+}
+function flag(msg,ok){
+  const el=$('saveflag'); el.textContent=msg;
+  el.classList.toggle('on',!!ok);
+}
+
+/* ============ file io ============ */
+function slug(s){ return (s||'dungeon').trim().replace(/[^\w\s-]/g,'').replace(/\s+/g,'-').toLowerCase()||'dungeon'; }
+function exportFile(){
+  const d=active();
+  const payload={format:'u1-dungeon-ledger',version:1,exported:new Date().toISOString(),dungeon:d};
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=slug(d.name)+'.u1map.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+  flag('File saved',true);
+}
+function importFile(file){
+  const fr=new FileReader();
+  fr.onload=()=>{
+    try{
+      const p=JSON.parse(fr.result);
+      const d=p.dungeon||p;
+      if(!d.levels||d.levels.length!==10) throw new Error('bad');
+      d.id='d'+Date.now().toString(36);
+      db.dungeons.push(d); db.activeId=d.id; level=0;
+      renderAll(); touch(); flag('Imported',true);
+    }catch(e){ flag('That file is not a dungeon ledger'); }
+  };
+  fr.readAsText(file);
+}
+
+/* ============ events ============ */
+document.addEventListener('pointerdown',e=>{
+  const sw=e.target.closest('.swatch');
+  if(sw){ brush=sw.dataset.tile; renderPalette(); return; }
+  const lv=e.target.closest('.lv');
+  if(lv){ level=+lv.dataset.lv; renderLevels(); renderGrid(); renderSide(); return; }
+  const cell=e.target.closest('.cell');
+  if(cell){
+    const r=+cell.dataset.r,c=+cell.dataset.c;
+    cursor={r,c};
+    if(e.button===2){ paint(r,c,baseTileAt(level,r,c)); return; }
+    painting=true; paint(r,c,brush);
+  }
+});
+document.addEventListener('pointerover',e=>{
+  if(!painting) return;
+  const cell=e.target.closest('.cell');
+  if(cell) paint(+cell.dataset.r,+cell.dataset.c,brush);
+});
+document.addEventListener('pointerup',()=>painting=false);
+$('grid').addEventListener('contextmenu',e=>e.preventDefault());
+
+document.addEventListener('keydown',e=>{
+  if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+  const t=TILES.find(x=>x.key===e.key);
+  if(t){ brush=t.id; renderPalette(); paint(cursor.r,cursor.c,t.id); e.preventDefault(); return; }
+  const m={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]}[e.key];
+  if(m){ moveCursor(cursor.r+m[0],cursor.c+m[1]); e.preventDefault(); }
+});
+
+$('dungeonName').addEventListener('input',e=>{
+  active().name=e.target.value; renderChrome(); touch();
+});
+$('notes').addEventListener('input',e=>{
+  active().levels[level].notes=e.target.value; touch(); renderLevels();
+});
+$('dungeonPick').addEventListener('change',e=>{
+  db.activeId=e.target.value; level=0; renderAll(); touch();
+});
+$('newDungeon').addEventListener('click',()=>{
+  const d=newDungeon('Unnamed dungeon');
+  db.dungeons.push(d); db.activeId=d.id; level=0;
+  renderAll(); touch(); $('dungeonName').focus(); $('dungeonName').select();
+});
+$('delDungeon').addEventListener('click',()=>{
+  if(db.dungeons.length<2){ flag('Keep at least one dungeon'); return; }
+  if(!confirm('Delete “'+active().name+'”? Export it first if you want a copy.')) return;
+  db.dungeons=db.dungeons.filter(x=>x.id!==db.activeId);
+  db.activeId=db.dungeons[0].id; level=0; renderAll(); touch();
+});
+$('resetLevel').addEventListener('click',()=>{
+  if(!confirm('Restore level '+(level+1)+' to the base map? Your marks on this level are lost.')) return;
+  active().levels[level].tiles=BASE[level].map(row=>row.split('').map(c=>CHAR2ID[c]||'open'));
+  renderGrid(); renderLevels(); touch();
+});
+$('exportBtn').addEventListener('click',exportFile);
+$('importBtn').addEventListener('click',()=>$('fileInput').click());
+$('fileInput').addEventListener('change',e=>{ if(e.target.files[0]) importFile(e.target.files[0]); e.target.value=''; });
+
+/* ============ boot ============ */
+(async function(){
+  renderPalette(); renderRules();
+  const saved=await store.get();
+  if(saved && saved.dungeons && saved.dungeons.length){
+    db=saved;
+    if(!active()) db.activeId=db.dungeons[0].id;
+    flag('Restored',true);
+  }else{
+    const d=newDungeon('Unnamed dungeon');
+    db={dungeons:[d],activeId:d.id};
+    flag('New ledger');
+  }
+  renderAll();
+})();
+</script>
+</body>
+</html>
